@@ -13,16 +13,16 @@ import { useAuth } from "@/contexts/authContext";
 
 const registerSchema = z
   .object({
-    nome: z.string().min(1, "Nome é obrigatório"),
+    nome: z.string().trim().min(2, "Informe seu nome completo"),
     email: z.string().email("Email inválido"),
     senha: z.string().min(8, "A senha deve ter pelo menos 8 caracteres"),
     confirmar: z.string().min(1, "Confirme sua senha"),
     termos: z.boolean().refine((value) => value === true, {
-      message: "você deve aceitar os termos",
+      message: "Você deve aceitar os termos de privacidade",
     }),
   })
   .refine((data) => data.senha === data.confirmar, {
-    message: "As senhas nao coincidem",
+    message: "As senhas não coincidem",
     path: ["confirmar"],
   });
 
@@ -50,7 +50,7 @@ export default function Register() {
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      termos: true,
+      termos: false,
     },
   });
 
@@ -99,7 +99,7 @@ export default function Register() {
           </p>
         </div>
 
-        <form className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
+        <form className="space-y-5" noValidate onSubmit={handleSubmit(onSubmit)}>
           <div className="space-y-2">
             <label
               className="text-sm font-medium text-strong"
@@ -217,8 +217,8 @@ export default function Register() {
                 onClick={() => setShowConfirm((current) => !current)}
                 aria-label={
                   showConfirm
-                    ? "Ocultar confirmacao"
-                    : "Mostrar confirmacao"
+                    ? "Ocultar confirmação"
+                    : "Mostrar confirmação"
                 }
               >
                 {showConfirm ? (
@@ -244,9 +244,14 @@ export default function Register() {
             />
             <span>
               Concordo com os{" "}
-              <span className="font-medium text-foreground">
+              <Link
+                to="/privacidade"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-foreground underline underline-offset-2"
+              >
                 termos de privacidade
-              </span>
+              </Link>
               .
             </span>
           </label>

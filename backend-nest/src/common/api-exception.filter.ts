@@ -2,14 +2,14 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logge
 import { Response } from 'express';
 
 const STATUS_MESSAGES: Record<number, string> = {
-  400: 'Dados invalidos. Verifique os campos enviados.',
-  401: 'Sessao expirada ou nao autenticada. Entre novamente.',
-  403: 'Voce nao tem permissao para esta acao.',
-  404: 'Recurso nao encontrado.',
-  409: 'A solicitacao conflita com o estado atual do recurso.',
-  413: 'Arquivo muito grande. O limite e 2 MB.',
+  400: 'Dados inválidos. Verifique os campos enviados.',
+  401: 'Sessão expirada ou não autenticada. Entre novamente.',
+  403: 'Você não tem permissão para esta ação.',
+  404: 'Recurso não encontrado.',
+  409: 'A solicitação conflita com o estado atual do recurso.',
+  413: 'Arquivo muito grande. O limite é 2 MB.',
 };
-const SERVER_ERROR_MESSAGE = 'Nao foi possivel processar a solicitacao.';
+const SERVER_ERROR_MESSAGE = 'Não foi possível processar a solicitação.';
 
 // Mensagens padrao (em ingles) do Nest, Passport, pipes e Multer, que nao devem chegar a UI.
 const FRAMEWORK_MESSAGES = [

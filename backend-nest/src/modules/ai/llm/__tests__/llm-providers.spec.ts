@@ -178,6 +178,21 @@ describe('LlmService com DeepSeek', () => {
   const service = (env: Record<string, string>) => new LlmService(new ConfigService(env));
   const keys = (providers: LlmProvider[]) => providers.map((p) => p.key);
 
+  // O ConfigService le process.env antes da config passada no teste. O CI define
+  // DEFAULT_LLM_PROVIDER=mock, entao as variaveis de LLM saem do ambiente durante estes casos.
+  const LLM_ENV = /^(DEFAULT_LLM_PROVIDER|GROQ_|GEMINI_|DEEPSEEK_)/;
+  let savedEnv: Record<string, string | undefined> = {};
+  beforeEach(() => {
+    savedEnv = {};
+    for (const name of Object.keys(process.env).filter((key) => LLM_ENV.test(key))) {
+      savedEnv[name] = process.env[name];
+      delete process.env[name];
+    }
+  });
+  afterEach(() => {
+    Object.assign(process.env, savedEnv);
+  });
+
   it('so com chave do DeepSeek e DEFAULT_LLM_PROVIDER=deepseek, a cadeia do roteiro e o DeepSeek', () => {
     const llm = service({ DEFAULT_LLM_PROVIDER: 'deepseek', DEEPSEEK_API_KEY: 'k' });
     expect(llm.hasAny()).toBe(true);

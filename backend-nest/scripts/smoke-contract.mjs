@@ -76,11 +76,11 @@ async function main() {
   const login = await call('POST', '/api/auth/login/', { json: { email: owner.email, password: PASSWORD } });
   check(login.status === 200 && typeof login.payload?.data?.access === 'string', 'login -> 200 com token', login.payload);
   const badLogin = await call('POST', '/api/auth/login/', { json: { email: owner.email, password: 'senha-errada' } });
-  check(badLogin.status === 400 && badLogin.payload?.message === 'Email ou senha invalidos.', 'senha errada -> 400 PT', badLogin.payload);
+  check(badLogin.status === 401 && badLogin.payload?.message === 'Email ou senha inválidos.', 'senha errada -> 401 PT', badLogin.payload);
   const expired = await call('GET', '/api/users/me/', { token: 'token-invalido' });
-  check(expired.status === 401 && expired.payload?.message === 'Sessao expirada ou nao autenticada. Entre novamente.', 'token invalido -> 401 PT', expired.payload);
+  check(expired.status === 401 && expired.payload?.message === 'Sessão expirada ou não autenticada. Entre novamente.', 'token invalido -> 401 PT', expired.payload);
   const missing = await call('GET', '/api/rota-inexistente/');
-  check(missing.status === 404 && missing.payload?.message === 'Recurso nao encontrado.', 'rota inexistente -> 404 PT', missing.payload);
+  check(missing.status === 404 && missing.payload?.message === 'Recurso não encontrado.', 'rota inexistente -> 404 PT', missing.payload);
 
   console.log('\n# Perfil (onboarding)');
   const dnaBefore = await call('GET', '/api/traveler-dna/me/', { token });

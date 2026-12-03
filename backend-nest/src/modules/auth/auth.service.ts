@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
 import { DjangoPasswordAdapter } from '../../common/adapters/django-password.adapter';
@@ -32,7 +32,7 @@ export class AuthService {
   async login(dto: LoginDto) {
     const user = await this.users.findByEmail(dto.email);
     if (!user || !this.passwords.verify(dto.password, user.password)) {
-      throw new BadRequestException({ detail: 'Email ou senha invalidos.', message: 'Email ou senha invalidos.' });
+      throw new UnauthorizedException({ detail: 'Email ou senha inválidos.', message: 'Email ou senha inválidos.' });
     }
     await this.audit.log({ event_type: 'user.logged_in', actor_id: user.id, content_type: 'User', object_id: String(user.id) });
     return this.buildPayload(user);

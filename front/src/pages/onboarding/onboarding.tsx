@@ -191,7 +191,7 @@ export default function Onboarding() {
   }
 
   return <div className="planning-page">
-    <div className="planning-context"><span className="planning-destination">DNA do viajante</span><Link to="/perfil" className="planning-exit">Sair</Link></div>
+    <div className="planning-context"><span className="planning-destination">DNA do viajante</span><Link to="/perfil" className="planning-exit">Voltar ao perfil</Link></div>
     <div className="planning-layout">
       <PlanningSteps title="Seu DNA" steps={ONBOARDING_STEPS} currentIndex={currentIndex} fieldValues={fieldValues} tagValues={tagValues} cardSelections={cardSelections} onSelect={setCurrentStep} />
       <section className="planning-content"><div className="planning-scroll min-h-0 overflow-y-auto" tabIndex={0} aria-label="Conteúdo da etapa">

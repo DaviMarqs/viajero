@@ -48,7 +48,7 @@ export class DestinationDiscoveryFacade {
           metadata: { query: q, confidence: resolved.confidence },
         });
         throw new BadRequestException({
-          message: 'Nao reconhecemos esse termo como um destino de viagem. Tente o nome de uma cidade, regiao ou pais.',
+          message: 'Não reconhecemos esse termo como um destino de viagem. Tente o nome de uma cidade, região ou país.',
           errors: { q: ['nao parece um destino de viagem valido'] },
         });
       }

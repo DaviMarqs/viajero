@@ -8,15 +8,15 @@ import { AuditService } from '../../modules/audit/audit.service';
 function generationFailure(error: unknown): HttpException {
   if (error instanceof HttpException && error.getStatus() < 500) return error;
   if (error instanceof LlmQuotaError) {
-    return new ServiceUnavailableException('O servico de IA atingiu o limite de uso. Tente novamente em alguns minutos.');
+    return new ServiceUnavailableException('O serviço de IA atingiu o limite de uso. Tente novamente em alguns minutos.');
   }
   if (error instanceof LlmTimeoutError) {
-    return new ServiceUnavailableException('O servico de IA demorou para responder. Tente novamente.');
+    return new ServiceUnavailableException('O serviço de IA demorou para responder. Tente novamente.');
   }
   if (error instanceof LlmConnectionError) {
-    return new ServiceUnavailableException('Nao foi possivel conectar ao servico de IA. Verifique a conexao e tente novamente.');
+    return new ServiceUnavailableException('Não foi possível conectar ao serviço de IA. Verifique a conexão e tente novamente.');
   }
-  return new InternalServerErrorException('Nao foi possivel gerar o roteiro. Tente novamente.');
+  return new InternalServerErrorException('Não foi possível gerar o roteiro. Tente novamente.');
 }
 
 @Injectable()
