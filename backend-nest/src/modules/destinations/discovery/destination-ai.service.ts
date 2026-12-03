@@ -50,6 +50,7 @@ export class DestinationAiService {
   /** Resumo, epoca, fuso e POIs do destino. Gemini primeiro e Groq como reserva, como no Django. */
   async enrich(query: string, country: string, city: string): Promise<EnrichmentResult> {
     const providers = this.llm.chain(['gemini', 'groq']);
+    let failures = 0;
     for (const provider of providers) {
       try {
         const { value } = await this.llm.requestJson([provider], {
@@ -61,10 +62,11 @@ export class DestinationAiService {
         if (hasMeaningfulEnrichment(value)) return value;
         this.logger.log(`${provider.key} sem dados uteis para "${query}", tentando o proximo provedor`);
       } catch (error) {
+        failures += 1;
         this.logger.warn(`Enriquecimento via ${provider.key} falhou para "${query}": ${error instanceof Error ? error.message : String(error)}`);
       }
     }
-    return emptyEnrichment();
+    return { ...emptyEnrichment(), failed: providers.length > 0 && failures === providers.length };
   }
 
   /** O LLM escolhe um destino pelo perfil, evitando os que o usuario ja tem roteiro. */

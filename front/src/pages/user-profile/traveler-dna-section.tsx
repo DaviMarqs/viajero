@@ -21,10 +21,9 @@ import {
 } from "lucide-react";
 
 const TRAVEL_STYLE_OPTIONS = [
-  { label: "Sozinho", value: "solo" },
-  { label: "Casal", value: "couple" },
-  { label: "Amigos", value: "friends" },
-  { label: "Família", value: "family" },
+  { label: "Aventura", value: "adventure" },
+  { label: "Equilibrado", value: "balanced" },
+  { label: "Relaxado", value: "relaxed" },
 ];
 
 const PACE_OPTIONS = [
@@ -35,7 +34,7 @@ const PACE_OPTIONS = [
 
 const COMFORT_OPTIONS = [
   { label: "Econômico", value: "budget" },
-  { label: "Confortável", value: "mid" },
+  { label: "Intermediário", value: "mid" },
   { label: "Premium", value: "premium" },
 ];
 

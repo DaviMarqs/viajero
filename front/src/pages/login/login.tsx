@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 
 import { ApiError, apiRequest } from "../../lib/api";
@@ -34,6 +34,8 @@ async function getTravelerDNAProfile(token: string) {
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from;
   const { setAuth, sessionExpired } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
@@ -62,7 +64,8 @@ export default function Login() {
       const profile = await getTravelerDNAProfile(token);
 
       if (profile) {
-        navigate("/", { replace: true });
+        // Só aceita caminho interno, para não redirecionar para fora do app.
+        navigate(from && from.startsWith("/") && !from.startsWith("//") ? from : "/", { replace: true });
         return;
       }
 

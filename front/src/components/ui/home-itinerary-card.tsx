@@ -28,7 +28,7 @@ export function HomeItineraryCard({ itinerary, destinations, upcomingDays }: { i
         {activityCount !== null && <p className="home-trip-detail"><ListChecks aria-hidden="true" />{activityCount} {activityCount === 1 ? "atividade" : "atividades"}</p>}
         {reviews && reviews.review_count > 0 && <p className="home-trip-detail"><Star aria-hidden="true" />{new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(Number(reviews.average_rating))} · {reviews.review_count} {reviews.review_count === 1 ? "avaliação" : "avaliações"}</p>}
       </div>
-      <div className="home-trip-cost"><dl><dt>Custo conhecido das atividades</dt><dd>{money(itinerary.budget_total, itinerary.currency_code || "BRL")}</dd></dl><ArrowRight className="card-arrow" aria-hidden="true" /></div>
+      <div className="home-trip-cost"><dl><dt>Custo conhecido das atividades</dt><dd>{itinerary.generation_status === "ready" ? money(itinerary.budget_total, itinerary.currency_code || "BRL") : "—"}</dd></dl><ArrowRight className="card-arrow" aria-hidden="true" /></div>
     </div>
   </article>;
 }

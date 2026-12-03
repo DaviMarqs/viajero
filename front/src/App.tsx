@@ -45,14 +45,19 @@ const RoteiroDetalhePage = lazy(
 );
 import Sidebar from "./components/ui/Sidebar";
 import { CurrencyPicker } from "./components/ui/currency-picker";
+import { Feedback } from "./components/ui/feedback";
+import { Button } from "./components/ui/button";
+import { Link } from "react-router-dom";
 
 function PrivateRoute() {
   const { token, logout, isGuest, isAuthenticated } = useAuth();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const isOnboarding = pathname.startsWith("/onboard");
 
   if (!isAuthenticated || !token) {
-    return <Navigate to="/login" replace />;
+    // Guarda a página pedida para o login voltar a ela depois de autenticar.
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
 
   return (
@@ -69,6 +74,18 @@ function PrivateRoute() {
         {!isOnboarding && <div className="platform-toolbar hidden lg:flex"><CurrencyPicker /></div>}
         <Outlet context={{ token, logout, isGuest }} />
       </main>
+    </div>
+  );
+}
+
+function NotFound() {
+  return (
+    <div className="mx-auto max-w-xl p-8">
+      <Feedback title="Página não encontrada" description="O endereço não existe ou foi movido.">
+        <Button asChild>
+          <Link to="/">Voltar para o início</Link>
+        </Button>
+      </Feedback>
     </div>
   );
 }
@@ -116,6 +133,7 @@ function App() {
             <Route path="/perfil" element={<ProfilePageWrapper />} />
             <Route path="/test" element={<Test />} />
             <Route path="/recomendações" element={<Recommendations />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </Suspense>

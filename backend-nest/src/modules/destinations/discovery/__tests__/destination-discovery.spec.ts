@@ -1,6 +1,8 @@
 import { ConfigService } from '@nestjs/config';
 import { Logger } from '@nestjs/common';
-import { mergeDiscovery, normalizePoiType } from '../destination-discovery.service';
+import { DestinationDiscoveryService, mergeDiscovery, normalizePoiType } from '../destination-discovery.service';
+import { DestinationAiService } from '../destination-ai.service';
+import { DataSource } from 'typeorm';
 import { emptyEnrichment, isValidPlace, parseEnrichment, parseResolvedDestination, parseSuggestion, suggestionPrompt } from '../destination-prompts';
 import { FirecrawlClient, isSupportedUrl, wikipediaFallbackUrl } from '../firecrawl.client';
 import { cleanImageUrl, cleanUrl, slugify, titleCase } from '../slug';
@@ -199,5 +201,29 @@ describe('FirecrawlClient', () => {
     expect(firecrawl.isCircuitOpen()).toBe(false);
     firecrawl.markRecentlyFailed('lisboa');
     expect(firecrawl.isRecentlyFailed('lisboa')).toBe(true);
+  });
+});
+
+describe('DestinationDiscoveryService.discover', () => {
+  function service(enrichment: ReturnType<typeof emptyEnrichment>) {
+    const firecrawl = { isRecentlyFailed: jest.fn().mockReturnValue(false), discover: jest.fn().mockResolvedValue(null), markRecentlyFailed: jest.fn() };
+    const ai = { enrich: jest.fn().mockResolvedValue(enrichment) };
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const discovery = new DestinationDiscoveryService({} as DataSource, firecrawl as unknown as FirecrawlClient, ai as unknown as DestinationAiService);
+    return { discovery, firecrawl };
+  }
+  afterEach(() => jest.restoreAllMocks());
+
+  it('IA fora do ar vira 503 e nao grava cache negativo', async () => {
+    const { discovery, firecrawl } = service({ ...emptyEnrichment(), failed: true });
+    await expect(discovery.discover({ query: 'Florenca' })).rejects.toThrow('Nao foi possivel consultar o servico de destinos agora');
+    expect(firecrawl.markRecentlyFailed).not.toHaveBeenCalled();
+  });
+
+  it('IA respondeu sem dados continua devolvendo null e grava cache negativo', async () => {
+    const { discovery, firecrawl } = service(emptyEnrichment());
+    await expect(discovery.discover({ query: 'Lugar Inventado' })).resolves.toBeNull();
+    expect(firecrawl.markRecentlyFailed).toHaveBeenCalledWith('lugar-inventado');
   });
 });
