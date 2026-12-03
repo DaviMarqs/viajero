@@ -99,7 +99,7 @@ export default function Login() {
           </div>
         )}
 
-        <form className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
+        <form className="space-y-5" noValidate onSubmit={handleSubmit(onSubmit)}>
           <div className="space-y-2">
             <label
               className="text-sm font-medium text-strong"

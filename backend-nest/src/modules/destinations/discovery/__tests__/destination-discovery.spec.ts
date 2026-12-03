@@ -217,7 +217,7 @@ describe('DestinationDiscoveryService.discover', () => {
 
   it('IA fora do ar vira 503 e nao grava cache negativo', async () => {
     const { discovery, firecrawl } = service({ ...emptyEnrichment(), failed: true });
-    await expect(discovery.discover({ query: 'Florenca' })).rejects.toThrow('Nao foi possivel consultar o servico de destinos agora');
+    await expect(discovery.discover({ query: 'Florenca' })).rejects.toThrow('Não foi possível consultar o serviço de destinos agora');
     expect(firecrawl.markRecentlyFailed).not.toHaveBeenCalled();
   });
 

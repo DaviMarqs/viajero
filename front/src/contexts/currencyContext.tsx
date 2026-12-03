@@ -18,11 +18,13 @@ const CurrencyContext = createContext({
 });
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const currency = user?.preferred_currency || "BRL";
   const [rates, setRates] = useState<Rate[]>([]);
   const [status, setStatus] = useState("loading");
   useEffect(() => {
+    // Login e cadastro não mostram valores: só busca cotação com sessão ativa, e uma vez.
+    if (!isAuthenticated || rates.length) return;
     const controller = new AbortController();
     fetch("https://api.frankfurter.dev/v2/rates?base=EUR", {
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
@@ -51,7 +53,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
         if (!controller.signal.aborted) setStatus("unavailable");
       });
     return () => controller.abort();
-  }, []);
+  }, [isAuthenticated, rates.length]);
   return (
     <CurrencyContext.Provider value={{ currency, rates, status }}>
       {children}

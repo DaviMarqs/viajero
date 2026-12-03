@@ -7,6 +7,8 @@ import { generateItinerary } from "@/features/itineraries/generation-service";
 import { DestinationImage } from "@/features/destinations/destination-card";
 import { destinationCardData } from "@/features/destinations/destination-adapter";
 import { useDestinations } from "@/hooks/useDestinations";
+import { useTravelerDNAProfile } from "@/hooks/useTravelerDNAProfile";
+import { rankDestinations } from "@/lib/personalization";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Feedback } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
@@ -30,7 +32,7 @@ function readDestinations(value: unknown): Destination[] {
 export default function RoteiroCriacaoPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const passed = location.state as {
     destination?: Destination;
     preferencesId?: number;
@@ -60,6 +62,7 @@ export default function RoteiroCriacaoPage() {
   const controller = useRef<AbortController | null>(null);
   const locked = useRef(false);
   const destinations = useDestinations();
+  const dna = useTravelerDNAProfile(token);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
     if (!selected || createdId) return;
@@ -145,7 +148,8 @@ export default function RoteiroCriacaoPage() {
       if (!request.signal.aborted) setGenerating(false);
     }
   }
-  const options = results ?? destinations.destinations.slice(0, 3);
+  // Sem busca, mostra os destinos que mais combinam com o DNA (antes eram os 3 primeiros da lista).
+  const options = results ?? rankDestinations(destinations.destinations, dna.profile).slice(0, 3);
   return (
     <section className="page-content">
       <Breadcrumbs current="Criar roteiro" parent={{ label: "Roteiros", to: "/roteiros" }} />
@@ -153,16 +157,20 @@ export default function RoteiroCriacaoPage() {
         <ol className="planning-progress" aria-label="Etapas do planejamento"><li aria-current={!reviewing ? "step" : undefined}>Destino e preferências</li><li aria-current={reviewing && !generating ? "step" : undefined}>Revisão</li><li aria-current={generating ? "step" : undefined}>Geração</li></ol>
         <header className="max-w-2xl space-y-2 text-left">
           <h1 className="page-title">
-            {reviewing && !generating ? "Confira antes de partir" : !mode
+            {generating ? "Montando seu roteiro" : reviewing ? "Confira antes de partir" : !mode
               ? "Como você quer começar a próxima viagem?"
               : mode === "search"
                 ? "Para onde você vai?"
                 : "Vamos descobrir seu próximo destino"}
           </h1>
           <p className="text-muted-foreground">
-            {!mode
-              ? "Escolha como começar. Você poderá revisar o destino antes de gerar seu roteiro."
-              : "Selecione um destino e confirme para montar seu roteiro."}
+            {generating
+              ? "A IA está montando a programação com as escolhas desta viagem."
+              : reviewing
+                ? "Revise as escolhas e confirme para gerar o roteiro."
+                : !mode
+                  ? "Escolha como começar. Você poderá revisar o destino antes de gerar seu roteiro."
+                  : "Selecione um destino e confirme para montar seu roteiro."}
           </p>
         </header>
         {restored?.destination && !passed?.destination && !createdId && selected && !wantsSuggestion && <div className="flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-sm text-strong">Seu planejamento foi retomado neste navegador.</p><Button variant="ghost" size="sm" onClick={() => { clearPlanningDraft(user?.id); setTripPreferences(undefined); setReviewing(false); setSelected(null); setResults(null); setMode(null); setQuery(""); }}>Descartar rascunho</Button></div>}
@@ -289,7 +297,7 @@ export default function RoteiroCriacaoPage() {
             {!generating && !createdId && !busy && !reviewing && (
               <div className="space-y-4">
                 {results === null && (
-                  <h2 className="section-title">Destinos disponíveis</h2>
+                  <h2 className="section-title">Destinos que combinam com você</h2>
                 )}
                 {results === null && destinations.error ? (
                   <Feedback

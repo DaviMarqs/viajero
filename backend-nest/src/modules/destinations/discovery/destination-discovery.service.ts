@@ -128,7 +128,7 @@ export class DestinationDiscoveryService {
     if (!merged.hasData && llm.failed) {
       // Falha temporaria do provedor: nao grava cache negativo e avisa o usuario em vez de "nenhum destino".
       this.logger.warn(`Descoberta indisponivel para slug=${slug}: provedores de IA falharam`);
-      throw new ServiceUnavailableException('Nao foi possivel consultar o servico de destinos agora. Tente novamente em instantes.');
+      throw new ServiceUnavailableException('Não foi possível consultar o serviço de destinos agora. Tente novamente em instantes.');
     }
     if (!merged.hasData) {
       this.logger.log(`Descoberta sem dados uteis para slug=${slug}`);

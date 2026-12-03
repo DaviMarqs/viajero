@@ -22,7 +22,7 @@ describe('ItineraryGenerationFacade', () => {
     const attempt = facade.generate({ id: 3 } as Itinerary, 1);
 
     await expect(attempt).rejects.toThrow(InternalServerErrorException);
-    await expect(attempt).rejects.toThrow('Nao foi possivel gerar o roteiro. Tente novamente.');
+    await expect(attempt).rejects.toThrow('Não foi possível gerar o roteiro. Tente novamente.');
     expect(ai.markJobFailed).toHaveBeenCalledWith(7, 3, 'boom');
   });
 
@@ -40,7 +40,7 @@ describe('ItineraryGenerationFacade', () => {
     const attempt = new ItineraryGenerationFacade(ai as unknown as AiService, noAudit()).generate({ id: 3 } as Itinerary, 1);
 
     await expect(attempt).rejects.toThrow(ServiceUnavailableException);
-    await expect(attempt).rejects.toThrow('O servico de IA atingiu o limite de uso. Tente novamente em alguns minutos.');
+    await expect(attempt).rejects.toThrow('O serviço de IA atingiu o limite de uso. Tente novamente em alguns minutos.');
     expect(ai.markJobFailed).toHaveBeenCalledWith(7, 3, '429');
   });
 
@@ -49,7 +49,7 @@ describe('ItineraryGenerationFacade', () => {
     const attempt = new ItineraryGenerationFacade(ai as unknown as AiService, noAudit()).generate({ id: 3 } as Itinerary, 1);
 
     await expect(attempt).rejects.toThrow(ServiceUnavailableException);
-    await expect(attempt).rejects.toThrow('Nao foi possivel conectar ao servico de IA. Verifique a conexao e tente novamente.');
+    await expect(attempt).rejects.toThrow('Não foi possível conectar ao serviço de IA. Verifique a conexão e tente novamente.');
   });
 
   it('audita itinerary.generated com o job so quando a geracao conclui', async () => {
