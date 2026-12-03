@@ -2,7 +2,7 @@ import { HttpException, Injectable, InternalServerErrorException, Logger, Servic
 import { Itinerary } from '../../modules/itineraries/entities';
 import { LlmJob } from '../../modules/ai/entities';
 import { AiService } from '../../modules/ai/ai.service';
-import { LlmQuotaError, LlmTimeoutError } from '../../modules/ai/llm/llm.errors';
+import { LlmConnectionError, LlmQuotaError, LlmTimeoutError } from '../../modules/ai/llm/llm.errors';
 import { AuditService } from '../../modules/audit/audit.service';
 
 function generationFailure(error: unknown): HttpException {
@@ -12,6 +12,9 @@ function generationFailure(error: unknown): HttpException {
   }
   if (error instanceof LlmTimeoutError) {
     return new ServiceUnavailableException('O servico de IA demorou para responder. Tente novamente.');
+  }
+  if (error instanceof LlmConnectionError) {
+    return new ServiceUnavailableException('Nao foi possivel conectar ao servico de IA. Verifique a conexao e tente novamente.');
   }
   return new InternalServerErrorException('Nao foi possivel gerar o roteiro. Tente novamente.');
 }

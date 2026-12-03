@@ -125,6 +125,8 @@ export interface EnrichmentResult {
   pois: EnrichedPoi[];
   source: string;
   model: string;
+  /** Todos os provedores lancaram erro (rede, auth, cota): nao significa que o lugar nao existe. */
+  failed?: boolean;
 }
 
 export const emptyEnrichment = (): EnrichmentResult => ({

@@ -118,7 +118,7 @@ export default function ItineraryCard({
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground">Custo conhecido das atividades</p>
             <p className="font-mono text-lg font-medium tabular-nums">
-              {money(itinerary.budget_total, itinerary.currency_code || "BRL")}
+              {itinerary.generation_status === "ready" ? money(itinerary.budget_total, itinerary.currency_code || "BRL") : "—"}
             </p>
           </div>
           <div className="card-actions">

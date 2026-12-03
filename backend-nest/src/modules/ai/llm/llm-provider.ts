@@ -1,4 +1,4 @@
-import { LlmProviderError, LlmResponseError, LlmTimeoutError } from './llm.errors';
+import { LlmConnectionError, LlmProviderError, LlmResponseError, LlmTimeoutError } from './llm.errors';
 
 export type LlmProviderKey = 'groq' | 'gemini' | 'deepseek';
 export type JsonObject = Record<string, unknown>;
@@ -85,7 +85,7 @@ export async function postJson(fetchFn: FetchFn, url: string, init: { headers: R
     if (name === 'TimeoutError' || name === 'AbortError') {
       throw new LlmTimeoutError(`${init.providerName} timeout apos ${init.timeoutMs} ms`);
     }
-    throw new LlmTimeoutError(`${init.providerName} conexao: ${error instanceof Error ? error.message : String(error)}`);
+    throw new LlmConnectionError(`${init.providerName} conexao: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 

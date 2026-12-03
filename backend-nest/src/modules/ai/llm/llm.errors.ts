@@ -6,8 +6,11 @@ export class LlmProviderError extends Error {
   }
 }
 
-/** O provedor nao respondeu dentro do timeout ou a conexao caiu. */
+/** O provedor nao respondeu dentro do timeout. */
 export class LlmTimeoutError extends LlmProviderError {}
+
+/** Falha de rede antes da resposta: DNS, TLS, conexao recusada ou derrubada. */
+export class LlmConnectionError extends LlmProviderError {}
 
 /** Credencial invalida ou ausente. */
 export class LlmAuthError extends LlmProviderError {}

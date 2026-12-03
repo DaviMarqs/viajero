@@ -35,6 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     localStorage.removeItem('viajero.access_token')
     localStorage.removeItem('viajero.refresh_token')
+    // Remove nome e email do navegador ao sair; a conta volta a ser visitante.
+    localStorage.removeItem('viajero.user')
     setToken('')
     setUser(getStoredUser())
   }, [])

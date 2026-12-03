@@ -125,13 +125,15 @@ export default function TravelPreferencesOnboarding() {
   useEffect(() => {
     if (loading || hydratedRef.current) return;
     const sameDestination = String(restored?.destination?.id ?? "") === String(destination?.id ?? "");
-    const initial = sameDestination && restored?.snapshot ? restored.snapshot : preferences ? buildSnapshotFromPreferences(preferences) : {};
+    const base: OnboardingSnapshot = sameDestination && restored?.snapshot ? restored.snapshot : preferences ? buildSnapshotFromPreferences(preferences) : {};
+    // Moeda é obrigatória: sem valor salvo, parte da moeda de exibição do usuário para o "Continuar" não travar sem explicação.
+    const initial: OnboardingSnapshot = { ...base, fieldValues: { ...base.fieldValues, currency_code: base.fieldValues?.currency_code || user?.preferred_currency || "BRL" } };
     const index = TRAVEL_PREFERENCES_STEPS.findIndex(step => step.key === passedState?.stepKey);
     setSnapshot({ ...initial, ...(index >= 0 ? { currentIndex: index } : {}) });
     setDraftNotice(sameDestination && restored?.snapshot ? "Rascunho recuperado neste navegador." : preferences ? "Preenchemos com suas últimas preferências. Revise para esta viagem." : "");
     hydratedRef.current = true;
     setDraftReady(true);
-  }, [preferences, loading, restored, destination?.id, passedState?.stepKey, setSnapshot]);
+  }, [preferences, loading, restored, destination?.id, passedState?.stepKey, setSnapshot, user?.preferred_currency]);
 
   useEffect(() => {
     if (!draftReady || saving) return;

@@ -216,7 +216,7 @@ export default function RoteiroDetalhePage() {
         <aside className="itinerary-aside space-y-6">
           <div className="budget-panel space-y-5">
             <h2 className="text-xl">Sua viagem</h2>
-            <div className="space-y-2"><p className="text-sm text-muted-foreground">Custo conhecido das atividades</p><p className="text-2xl font-medium tabular-nums">{itinerary.budget_total == null || itinerary.budget_total === "" ? "—" : money(itinerary.budget_total, itinerary.currency_code || "BRL")}</p></div>
+            <div className="space-y-2"><p className="text-sm text-muted-foreground">Custo conhecido das atividades</p><p className="text-2xl font-medium tabular-nums">{itinerary.generation_status !== "ready" || itinerary.budget_total == null || itinerary.budget_total === "" ? "—" : money(itinerary.budget_total, itinerary.currency_code || "BRL")}</p></div>
             <p className="text-xs text-muted-foreground">Este valor não representa o orçamento completo da viagem. Custos ausentes não são tratados como zero.</p>
           </div>
           {itinerary.summary && <p className="text-sm leading-6 text-muted-foreground">{itinerary.summary}</p>}

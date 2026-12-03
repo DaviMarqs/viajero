@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { Destination, DestinationCostProfile, PoiTag, PointOfInterest } from '../entities';
@@ -125,6 +125,11 @@ export class DestinationDiscoveryService {
     const city = input.city?.trim() ?? '';
     const [firecrawl, llm] = await Promise.all([this.firecrawl.discover(query, country, input.region ?? ''), this.ai.enrich(query, country, city)]);
     const merged = mergeDiscovery(firecrawl, llm, { query, country, city });
+    if (!merged.hasData && llm.failed) {
+      // Falha temporaria do provedor: nao grava cache negativo e avisa o usuario em vez de "nenhum destino".
+      this.logger.warn(`Descoberta indisponivel para slug=${slug}: provedores de IA falharam`);
+      throw new ServiceUnavailableException('Nao foi possivel consultar o servico de destinos agora. Tente novamente em instantes.');
+    }
     if (!merged.hasData) {
       this.logger.log(`Descoberta sem dados uteis para slug=${slug}`);
       this.firecrawl.markRecentlyFailed(slug);
