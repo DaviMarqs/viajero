@@ -244,9 +244,14 @@ export default function Register() {
             />
             <span>
               Concordo com os{" "}
-              <span className="font-medium text-foreground">
+              <Link
+                to="/privacidade"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-foreground underline underline-offset-2"
+              >
                 termos de privacidade
-              </span>
+              </Link>
               .
             </span>
           </label>

@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/authContext";
 
 const Login = lazy(() => import("./pages/login/login"));
 const Register = lazy(() => import("./pages/register/register"));
+const Privacy = lazy(() => import("./pages/privacy/privacy"));
 const Onboard = lazy(() => import("./pages/onboarding/onboarding"));
 const TravelPreferencesOnboarding = lazy(
   () =>
@@ -114,6 +115,7 @@ function App() {
           <Route element={<PublicRoute />}>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/privacidade" element={<Privacy />} />
           </Route>
 
           <Route element={<PrivateRoute />}>
