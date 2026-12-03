@@ -1,4 +1,5 @@
 import { tripMilestones } from "../src/features/itineraries/trip-milestones.ts";
+import { advanceGenerationStage } from "../src/features/itineraries/generation-stage.ts";
 import { collectionPagination } from "../src/lib/collection-pagination.ts";
 import { readFileSync } from "node:fs";
 import { test, beforeEach } from "node:test";
@@ -29,6 +30,14 @@ import {
 } from "../src/features/itineraries/program-sync.ts";
 
 const storage = new Map();
+test("generation progress accepts known server stages and never moves backwards", () => {
+  assert.equal(advanceGenerationStage("requesting", undefined), "requesting");
+  assert.equal(advanceGenerationStage("requesting", "preparing"), "preparing");
+  assert.equal(advanceGenerationStage("preparing", "generating"), "generating");
+  assert.equal(advanceGenerationStage("requesting", "saving"), "saving");
+  assert.equal(advanceGenerationStage("saving", "generating"), "saving");
+  assert.equal(advanceGenerationStage("saving", "ready"), "saving");
+});
 test("category pagination tracks quarters with at most five reachable markers", () => {
   const positions = Array.from({ length: 21 }, (_, index) => index * 100);
   assert.deepEqual(collectionPagination(positions, 0), { indexes: [0, 5, 10, 15, 20], active: 0 });

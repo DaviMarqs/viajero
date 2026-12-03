@@ -35,6 +35,18 @@ describe('ItineraryGenerationFacade', () => {
     expect(ai.markJobFailed).not.toHaveBeenCalled();
   });
 
+  it('limpa o progresso do roteiro mesmo quando o job não chega a ser criado', async () => {
+    const ai = {
+      createJob: jest.fn().mockRejectedValue(new Error('job creation failed')),
+      runJob: jest.fn(),
+      markJobFailed: jest.fn(),
+    };
+    const facade = new ItineraryGenerationFacade(ai as unknown as AiService, noAudit());
+    await expect(facade.generate({ id: 3 } as Itinerary, 1)).rejects.toThrow(InternalServerErrorException);
+    expect(ai.markJobFailed).toHaveBeenCalledWith(undefined, 3, 'job creation failed');
+    expect(ai.runJob).not.toHaveBeenCalled();
+  });
+
   it('cota da IA estourada vira 503 com mensagem clara', async () => {
     const ai = { createJob: jest.fn().mockResolvedValue({ id: 7 }), runJob: jest.fn().mockRejectedValue(new LlmQuotaError('429')), markJobFailed: jest.fn() };
     const attempt = new ItineraryGenerationFacade(ai as unknown as AiService, noAudit()).generate({ id: 3 } as Itinerary, 1);

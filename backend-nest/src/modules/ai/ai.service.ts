@@ -97,6 +97,7 @@ export class AiService {
       budget_min: String(parameters.budget_min), budget_max: String(parameters.budget_max), metadata: parameters.metadata ?? {},
     });
     const pois = await this.pois.find({ where: { destination: { id: itinerary.destination.id } }, order: { rating: 'DESC', name: 'ASC' } });
+    await this.setGenerationStage(itinerary.id, 'generating');
     const generated = await this.generatorFactory.create().generate({
       itinerary,
       profile,
@@ -105,6 +106,7 @@ export class AiService {
       promptTemplate: job.prompt_template,
     });
     const result = applyBudgetPrecision(generated, preferences);
+    await this.setGenerationStage(itinerary.id, 'saving');
 
     // Tudo ou nada: falha no meio nao deixa o roteiro sem dias.
     await this.jobs.manager.transaction(async (manager) => {
@@ -167,11 +169,21 @@ export class AiService {
     return savedJob;
   }
 
-  async markJobFailed(jobId: number, itineraryId: number, reason: string): Promise<void> {
-    await this.jobs.update({ id: jobId }, { status: 'failed', error_message: reason });
+  private async setGenerationStage(id: number, stage: 'generating' | 'saving'): Promise<void> {
+    await this.itineraries.update({ id, generation_status: 'generating' }, {
+      generation_context: () => `jsonb_set("generation_context", '{progress_stage}', '"${stage}"')`,
+    });
+  }
+
+  async markJobFailed(jobId: number | undefined, itineraryId: number, reason: string): Promise<void> {
     // Regeneracao que falha nao apaga nada (a troca de dias e transacional): o roteiro volta a ficar pronto.
     const hasProgram = await this.itineraries.manager.exists(ItineraryDay, { where: { itinerary: { id: itineraryId } } });
-    await this.itineraries.update({ id: itineraryId }, { generation_status: hasProgram ? 'ready' : 'failed' });
+    await this.itineraries.update({ id: itineraryId }, {
+      generation_status: hasProgram ? 'ready' : 'failed',
+      generation_context: () => `"generation_context" - 'progress_stage'`,
+    });
+    if (jobId === undefined) return;
+    await this.jobs.update({ id: jobId }, { status: 'failed', error_message: reason });
     await this.logs.save(this.logs.create({ llm_job: { id: jobId } as LlmJob, level: 'error', message: 'Job failed.', payload: { error: reason } }));
   }
 }

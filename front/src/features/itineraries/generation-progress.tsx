@@ -1,13 +1,32 @@
-import { useEffect, useState } from "react";
-export type GenerationStage = "preparing" | "generating" | "ready";
-export function GenerationProgress({ stage }: { stage: GenerationStage }) {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => { const started = Date.now(); const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000); return () => window.clearInterval(timer); }, []);
-  const index = ["preparing", "generating", "ready"].indexOf(stage);
-  return <section className="space-y-4" aria-label="Progresso do roteiro" aria-busy={stage !== "ready"}>
-    <h2 className="section-title">Montando seu roteiro</h2>
-    <ol className="space-y-2">{["Preparando sua viagem", "Montando dias e atividades com IA", "Roteiro pronto"].map((label, i) => <li key={label} aria-current={i === index ? "step" : undefined} className={i > index ? "text-muted-foreground" : "font-medium"}>{i < index ? "Concluído: " : i === index ? "Agora: " : "A seguir: "}{label}</li>)}</ol>
-    <p role="status" className="text-sm text-muted-foreground">{stage === "generating" ? "Estamos organizando as atividades com suas preferências. Essa etapa pode levar alguns minutos." : stage === "ready" ? "Tudo pronto para conferir sua viagem." : "Estamos preparando as informações da sua viagem."}</p>
-    {stage !== "ready" && <><progress aria-label="Aguardando a geração do roteiro" className="w-full" /><p className="text-xs text-muted-foreground">Tempo decorrido: {Math.floor(seconds / 60)}min {seconds % 60}s</p></>}
-  </section>;
+import { Check } from "lucide-react";
+import { LoadingMark } from "@/components/ui/loading-mark";
+import { generationStages, type GenerationStage } from "./generation-stage";
+
+const labels: Record<GenerationStage, string> = {
+  requesting: "Solicitando a geração",
+  preparing: "Preparando preferências e locais",
+  generating: "Montando dias e atividades",
+  saving: "Salvando programação",
+  ready: "Roteiro pronto",
+};
+
+export function GenerationProgress({ stage }: { stage: GenerationStage | "creating" }) {
+  const index = stage === "creating" ? -1 : generationStages.indexOf(stage);
+  return (
+    <section className="generation-progress" aria-label="Progresso do roteiro">
+      <h2 className="section-title">Montando seu roteiro</h2>
+      <p role="status" className="generation-current">
+        {stage === "ready" ? <Check className="motion-confirm size-4" aria-hidden="true" /> : <LoadingMark key={stage} />}
+        {stage === "creating" ? "Criando a estrutura do roteiro" : labels[stage]}
+      </p>
+      <ol aria-label="Etapas da geração">
+        {generationStages.slice(1).map((step, i) => (
+          <li key={step} aria-current={step === stage ? "step" : undefined} data-complete={i + 1 < index}>
+            {i + 1 < index ? <Check className="motion-step-check size-4" aria-label="Concluído" /> : <span aria-hidden="true" />}
+            {labels[step]}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }

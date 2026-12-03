@@ -10,7 +10,7 @@ export function ScreenEntrance() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let finished = false;
     const mark = () => {
-      if (finished || document.querySelector('.skeleton-block, [aria-busy="true"]')) return;
+      if (finished || document.querySelector('.skeleton-block, .feedback[data-kind="loading"], [aria-busy="true"]')) return;
       const candidates = Array.from(document.querySelectorAll<HTMLElement>(".travel-card, .category-tile, .onboard-option, .planning-field, .trip-calendar, .choice-button, .page-content .rounded-card, .planning-controls, .trip-review-list, .itinerary-activity, .reference-panel, .auth-form-panel form, .auth-form form, .page-content > section, .page-content > .travel-grid, .feedback, .definition-list, .profile-section, .page-content > div, .creation-panel > div"));
       const nodes = candidates.filter(node => node.offsetParent !== null && !node.closest("aside, header, footer, .skeleton-card") && !node.querySelector("header, .page-header") && !candidates.some(other => other !== node && node.contains(other)));
       if (!nodes.length) return;

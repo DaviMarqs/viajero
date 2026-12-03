@@ -129,6 +129,7 @@ export class ItinerariesService {
     const itinerary = await this.findForUser(id, userId);
     requireTripParameters(itinerary.metadata?.trip_preferences);
     itinerary.generation_status = 'generating';
+    itinerary.generation_context = { ...itinerary.generation_context, progress_stage: 'preparing' };
     return this.itineraries.save(itinerary);
   }
 

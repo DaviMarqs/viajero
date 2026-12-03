@@ -38,6 +38,7 @@ export default function Login() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [loadingLabel, setLoadingLabel] = useState("");
 
   const {
     register,
@@ -49,6 +50,7 @@ export default function Login() {
 
   const onSubmit = async (data: LoginForm) => {
     setSubmitError(null);
+    setLoadingLabel("Validando acesso");
 
     try {
       const response = await login({
@@ -59,6 +61,7 @@ export default function Login() {
       setAuth(response.data);
 
       const token = response.data.access;
+      setLoadingLabel("Buscando perfil de viagem");
       const profile = await getTravelerDNAProfile(token);
 
       if (profile) {
@@ -74,11 +77,13 @@ export default function Login() {
       }
 
       setSubmitError("Não foi possível entrar agora. Tente novamente.");
+    } finally {
+      setLoadingLabel("");
     }
   };
 
   return (
-    <AuthLayout title="Sua próxima viagem não terminou." description="Acesse sua conta para continuar seus roteiros, recuperar preferências e deixe a IA montar a próxima experiência com contexto real." storySide="right">
+    <AuthLayout title="Seus roteiros, em um só lugar" description="Retome seus planos e use suas preferências para montar a próxima viagem." storySide="right">
 
       <div className="mx-auto w-full max-w-md">
         <div className="mb-10 space-y-3">
@@ -169,7 +174,8 @@ export default function Login() {
             </div>
           )}
 
-          <Button type="submit" loading={isSubmitting} size="lg" className="w-full">
+          <p role="status" className="sr-only">{loadingLabel}</p>
+          <Button type="submit" loading={isSubmitting} loadingLabel={loadingLabel} size="lg" className="w-full">
             Fazer login
           </Button>
         </form>

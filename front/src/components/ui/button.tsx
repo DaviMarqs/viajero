@@ -1,7 +1,8 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
-import { Check, LoaderCircle } from "lucide-react";
+import { Check } from "lucide-react";
+import { LoadingMark } from "./loading-mark";
 
 import { cn } from "@/lib/utils";
 
@@ -47,6 +48,7 @@ function Button({
   size = "default",
   asChild = false,
   loading = false,
+  loadingLabel,
   success = false,
   children,
   ...props
@@ -54,10 +56,12 @@ function Button({
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
     loading?: boolean;
+    loadingLabel?: string;
     /** Set only after a confirmed successful action. */
     success?: boolean;
   }) {
   const Comp = asChild ? Slot.Root : "button";
+  const showFeedback = loading ? !loadingLabel : success;
 
   return (
     <Comp
@@ -68,7 +72,14 @@ function Button({
       aria-busy={loading || props["aria-busy"]}
       disabled={loading || props.disabled}
       className={cn(buttonVariants({ variant, size, className }))}
-    >{asChild ? children : <><span className="button-label" data-hidden={loading || success}>{children}</span>{(loading || success) && <span className="button-feedback" aria-hidden="true">{loading ? <LoaderCircle className="motion-spinner size-4" /> : <Check className="size-4" />}</span>}</>}</Comp>
+    >{asChild ? children : <>
+      <span className="button-label" data-hidden={showFeedback}>
+        {loading && loadingLabel ? <><LoadingMark />{loadingLabel}</> : children}
+      </span>
+      {showFeedback && <span className="button-feedback" aria-hidden="true">
+        {loading ? <LoadingMark /> : <Check className="motion-confirm size-4" />}
+      </span>}
+    </>}</Comp>
   );
 }
 

@@ -1,4 +1,5 @@
-import { GenerationProgress, type GenerationStage } from "@/features/itineraries/generation-progress";
+import { GenerationProgress } from "@/features/itineraries/generation-progress";
+import type { GenerationStage } from "@/features/itineraries/generation-stage";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, MapPin, Sparkles, Check } from "lucide-react";
@@ -55,7 +56,7 @@ export default function RoteiroCriacaoPage() {
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [progress, setProgress] = useState<GenerationStage>("preparing");
+  const [progress, setProgress] = useState<GenerationStage | "creating">("creating");
   const [draftError, setDraftError] = useState("");
   const [createdId, setCreatedId] = useState<number | string | undefined>();
   const controller = useRef<AbortController | null>(null);
@@ -119,7 +120,7 @@ export default function RoteiroCriacaoPage() {
     }
     if (!reviewing) { setReviewing(true); return; }
     locked.current = true;
-    setProgress("preparing");
+    setProgress("creating");
     setGenerating(true);
     setError(null);
     const request = new AbortController();

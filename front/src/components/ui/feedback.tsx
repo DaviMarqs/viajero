@@ -1,14 +1,15 @@
-import { AlertCircle, Compass, Loader2 } from "lucide-react";
+import { AlertCircle, Compass } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "./button";
+import { LoadingMark } from "./loading-mark";
 
 export function Feedback({ title, description, kind = "empty", onRetry, children }: {
   title: string; description?: string; kind?: "empty" | "error" | "loading";
   onRetry?: () => void; children?: ReactNode;
 }) {
-  const Icon = kind === "error" ? AlertCircle : kind === "loading" ? Loader2 : Compass;
-  return <div className="feedback" role={kind === "error" ? "alert" : "status"} aria-busy={kind === "loading"}>
-    <Icon aria-hidden="true" className={`size-6 text-muted-foreground ${kind === "loading" ? "animate-spin" : ""}`} />
+  const Icon = kind === "error" ? AlertCircle : Compass;
+  return <div className="feedback" role={kind === "error" ? "alert" : "status"} data-kind={kind}>
+    {kind === "loading" ? <LoadingMark /> : <Icon aria-hidden="true" className="size-6 text-muted-foreground" />}
     <div className="space-y-2">
       <p className="font-medium">{title}
       </p>{description && <p className="max-w-lg text-sm text-muted-foreground">{description}
@@ -36,10 +37,10 @@ export function CardSkeletons({ label = "Carregando destinos", layout = "grid" }
 }
 
 export function PageSkeleton() {
-  return <div className="page-content" role="status" aria-busy="true">
-    <span className="sr-only">Carregando página…</span>
+  return <div className="page-content">
+    <p className="loading-caption" role="status"><LoadingMark />Carregando página…</p>
     <div aria-hidden="true" className="h-8 w-1/3 skeleton-block" />
     <div aria-hidden="true" className="h-52 skeleton-block" />
-    <CardSkeletons />
+    <div aria-hidden="true"><CardSkeletons /></div>
   </div>;
 }

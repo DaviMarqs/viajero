@@ -1,5 +1,5 @@
 import { GenerationProgress } from "./generation-progress";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useToast } from "@/components/motion/toast-context";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { apiRequest, type ApiSuccessResponse } from "@/lib/api";
+import { requestItineraryGeneration } from "./generation-service";
+import type { GenerationStage } from "./generation-stage";
 import type { Itinerary } from "@/types/travel";
 
 /**
@@ -29,23 +30,29 @@ export function RegenerateItineraryButton({
   const notify = useToast();
   const [open, setOpen] = useState(false);
   const [running, setRunning] = useState(false);
+  const [stage, setStage] = useState<GenerationStage>("requesting");
   const [error, setError] = useState<string | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const controller = useRef<AbortController | null>(null);
   const failed = itinerary.generation_status === "failed";
+  useEffect(() => () => controller.current?.abort(), []);
 
   async function regenerate() {
+    if (controller.current) return;
+    const request = new AbortController();
+    controller.current = request;
     setRunning(true);
     setError(null);
     try {
-      const response = await apiRequest<ApiSuccessResponse<Itinerary>>(`/api/itineraries/${itinerary.id}/generate/`, { method: "POST" });
-      if (!response.data) throw new Error("Não foi possível carregar o roteiro gerado.");
-      onRegenerated({ ...response.data, is_owner: true });
+      const generated = await requestItineraryGeneration(itinerary.id, request.signal, setStage);
+      onRegenerated({ ...generated, is_owner: true });
       setOpen(false);
       notify({ title: "Roteiro gerado novamente." });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível gerar o roteiro novamente.");
+      if (!request.signal.aborted) setError(err instanceof Error ? err.message : "Não foi possível gerar o roteiro novamente.");
     } finally {
-      setRunning(false);
+      controller.current = null;
+      if (!request.signal.aborted) setRunning(false);
     }
   }
 
@@ -63,7 +70,7 @@ export function RegenerateItineraryButton({
               A IA vai montar uma nova programação com os parâmetros desta viagem. As atividades, os horários e os custos atuais serão substituídos, e as alterações feitas antes não poderão mais ser desfeitas. O nome do roteiro e as datas são mantidos.
             </DialogDescription>
           </DialogHeader>
-          {running && <GenerationProgress stage="generating" />}
+          {running && <GenerationProgress stage={stage} />}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
             <DialogClose asChild>

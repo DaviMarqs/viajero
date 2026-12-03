@@ -86,7 +86,7 @@ export default function Register() {
   };
 
   return (
-    <AuthLayout title="Seu próximo destino começa aqui." description="Crie a conta, configure seu perfil de viagem e deixe o Viajero usar esse contexto para recomendar experiências com mais precisão." storySide="left">
+    <AuthLayout title="Roteiros para o seu jeito de viajar" description="Salve suas preferências de viagem e use seu perfil para planejar novos destinos." storySide="left">
 
       <div className="mx-auto w-full max-w-md">
         <div className="mb-10 space-y-3">
@@ -229,7 +229,7 @@ export default function Register() {
               </button>
             </div>
             {errors.confirmar && (
-              <p className="text-sm text-ink-muted">
+              <p id="confirmar-error" role="alert" className="text-sm text-destructive">
                 {errors.confirmar.message}
               </p>
             )}
@@ -261,7 +261,8 @@ export default function Register() {
             </div>
           )}
 
-          <Button type="submit" loading={isSubmitting} size="lg" className="w-full">
+          <p role="status" className="sr-only">{isSubmitting ? "Criando sua conta" : ""}</p>
+          <Button type="submit" loading={isSubmitting} loadingLabel="Criando sua conta" size="lg" className="w-full">
             Criar conta
           </Button>
         </form>

@@ -26,14 +26,15 @@ export class ItineraryGenerationFacade {
   ) {}
 
   async generate(itinerary: Itinerary, userId: number): Promise<LlmJob> {
-    const job = await this.aiService.createJob(itinerary, userId);
+    let job: LlmJob | undefined;
     let finished: LlmJob;
     try {
+      job = await this.aiService.createJob(itinerary, userId);
       finished = await this.aiService.runJob(job.id);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       this.logger.error(`Falha ao gerar o roteiro ${itinerary.id}: ${reason}`, error instanceof Error ? error.stack : undefined);
-      await this.aiService.markJobFailed(job.id, itinerary.id, reason);
+      await this.aiService.markJobFailed(job?.id, itinerary.id, reason);
       throw generationFailure(error);
     }
     // Como o Django (`itinerary.generated` com o job), so quando a geracao conclui.
