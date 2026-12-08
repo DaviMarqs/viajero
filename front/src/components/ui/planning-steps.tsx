@@ -16,7 +16,7 @@ export function PlanningSteps({ steps, currentIndex, fieldValues, tagValues, car
     previous.current = currentIndex;
   }, [currentIndex, stepperId]);
   function summary(step: OnboardingStep) {
-    if (step.key === "budget" && fieldValues.budget_min && fieldValues.budget_max) { const format = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }); const symbol = new Intl.NumberFormat("pt-BR", { style: "currency", currency: fieldValues.currency_code || "BRL" }).formatToParts(0).find(part => part.type === "currency")?.value; return `${symbol} ${format.format(Number(fieldValues.budget_min) / 100)} – ${format.format(Number(fieldValues.budget_max) / 100)}`; }
+    if (step.key === "budget" && fieldValues.budget_min && fieldValues.budget_max) { const format = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }); const symbol = new Intl.NumberFormat("pt-BR", { style: "currency", currency: fieldValues.currency_code || "BRL" }).formatToParts(0).find(part => part.type === "currency")?.value; return `${symbol} ${format.format(Number(fieldValues.budget_min))} – ${format.format(Number(fieldValues.budget_max))}`; }
     if (step.key === "timing" && fieldValues.start_date && cardSelections.timing?.includes(1)) return `${displayTripDate(fieldValues.start_date)} → ${displayTripDate(fieldValues.end_date)} · ${tripDuration(fieldValues.start_date, fieldValues.end_date) ?? "—"} dias`;
     return step.fields.flatMap(field => {
       if (field.type === "cards") return (cardSelections[step.key] ?? []).map(index => field.cards[index]?.title).filter(Boolean);

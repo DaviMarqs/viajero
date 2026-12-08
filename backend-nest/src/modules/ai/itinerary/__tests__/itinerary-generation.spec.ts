@@ -36,15 +36,16 @@ describe('applyBudgetPrecision', () => {
     expect(result.currency_code).toBe('BRL');
   });
 
-  it('reescala para o maximo quando passa do orcamento', () => {
+  it('nao reescala para caber no orcamento do viajante', () => {
     const result = applyBudgetPrecision(itinerary([[100, 100], [200]]), { budget_min: 100, budget_max: 200, currency_code: 'BRL' });
-    expect(result.days[0].events.map((event) => event.estimated_cost)).toEqual(['50.00', '50.00']);
-    expect(result.estimated_cost).toBe('200.00');
+    expect(result.days[0].events.map((event) => event.estimated_cost)).toEqual(['100.00', '100.00']);
+    expect(result.estimated_cost).toBe('400.00');
   });
 
-  it('reescala para o minimo quando fica abaixo', () => {
-    const result = applyBudgetPrecision(itinerary([[10], [10]]), { budget_min: 1000, budget_max: 2000 });
-    expect(result.estimated_cost).toBe('1000.00');
+  it('corrige so o que foge da faixa plausivel da estimativa do destino', () => {
+    expect(applyBudgetPrecision(itinerary([[100], [100]]), null, 1000).estimated_cost).toBe('700.00');
+    expect(applyBudgetPrecision(itinerary([[1000], [1000]]), null, 1000).estimated_cost).toBe('1600.00');
+    expect(applyBudgetPrecision(itinerary([[500], [600]]), null, 1000).estimated_cost).toBe('1100.00');
   });
 });
 
@@ -64,6 +65,15 @@ describe('buildItineraryPrompt', () => {
   it('ordena POIs pela nota e traduz preferencias', () => {
     expect(context.pois.map((poi) => poi.id)).toEqual([2, 1]);
     expect(context.preferences).toMatchObject({ companionship: 'casal', hotel_level: 'intermediaria', interests: ['gastronomia', 'cultura'], dietary_preferences: ['vegana'] });
+  });
+
+  it('com estimativa do destino pede precos reais e nao manda caber no orcamento', () => {
+    const estimate = { currency_code: 'BRL', travelers: 2, days: 2, hotel_level: 'mid' as const, daily_per_person: 800, ground_total: 2720, flights_total: 12000, total: 14720 };
+    const withCost = buildItineraryContext(baseItinerary as never, null, tripParameters as never, [], estimate);
+    const prompt = buildItineraryPrompt(withCost, null);
+    expect(prompt).toContain('NUNCA ajuste valores para caber no orcamento');
+    expect(prompt).toContain('perto de 2720.00 BRL');
+    expect(prompt).not.toContain('OBRIGATORIAMENTE');
   });
 
   it('pede portugues, horarios, faixa de orcamento e omite budget_total zerado', () => {

@@ -8,6 +8,8 @@ import { PointOfInterest } from '../destinations/entities';
 import { ItineraryGeneratorFactory } from '../../common/factories/itinerary-generator.factory';
 import { requireTripParameters } from '../itineraries/trip-generation-context';
 import { applyBudgetPrecision } from './itinerary/itinerary-costs';
+import { estimateTripCost, loadRates } from '../itineraries/trip-cost';
+import { DestinationCostProfile } from '../destinations/entities';
 import { titleAfterGeneration } from '../itineraries/itinerary-rules';
 import { withoutProgramHistory } from '../itineraries/itinerary-program';
 
@@ -97,14 +99,25 @@ export class AiService {
       budget_min: String(parameters.budget_min), budget_max: String(parameters.budget_max), metadata: parameters.metadata ?? {},
     });
     const pois = await this.pois.find({ where: { destination: { id: itinerary.destination.id } }, order: { rating: 'DESC', name: 'ASC' } });
+    const costProfile = await this.jobs.manager.findOne(DestinationCostProfile, { where: { destination: { id: itinerary.destination.id } } });
+    const costEstimate = estimateTripCost({
+      costProfile,
+      country: itinerary.destination.country,
+      days: itinerary.duration_days,
+      companionship: parameters.companionship,
+      hotelLevel: parameters.hotel_level,
+      currency: parameters.currency_code || itinerary.currency_code,
+      rates: await loadRates(),
+    });
     const generated = await this.generatorFactory.create().generate({
       itinerary,
       profile,
       preferences,
       pois,
       promptTemplate: job.prompt_template,
+      costEstimate,
     });
-    const result = applyBudgetPrecision(generated, preferences);
+    const result = applyBudgetPrecision(generated, preferences, costEstimate?.ground_total);
 
     // Tudo ou nada: falha no meio nao deixa o roteiro sem dias.
     await this.jobs.manager.transaction(async (manager) => {
@@ -118,6 +131,9 @@ export class AiService {
         preferences_id: preferences?.id ?? null,
         trip_preferences: parameters,
         ...result.metadata,
+        cost_estimate: costEstimate
+          ? { ...costEstimate, ground_total: Number(result.estimated_cost), total: Math.round((Number(result.estimated_cost) + costEstimate.flights_total) * 100) / 100 }
+          : null,
       };
       // Os eventos sao todos trocados: o historico do desfazer (#50) deixa de valer.
       itinerary.metadata = withoutProgramHistory(itinerary.metadata);

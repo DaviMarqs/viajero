@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,10 @@ import { useDestinations } from "@/hooks/useDestinations";
 import ItineraryCard from "./itinerary-card";
 
 export default function Roteiros() {
-  const { itineraries, loading, error, refetch } = useItineraries("mine");
+  const { itineraries: loaded, loading, error, refetch } = useItineraries("mine");
+  // Roteiros excluídos nesta tela somem na hora, sem recarregar a lista inteira.
+  const [deletedIds, setDeletedIds] = useState<Array<number | string>>([]);
+  const itineraries = loaded.filter((itinerary) => !deletedIds.includes(itinerary.id));
   const { destinations } = useDestinations();
   return (
     <section className="page-content">
@@ -60,6 +64,7 @@ export default function Roteiros() {
                 key={itinerary.id}
                 itinerary={itinerary}
                 destinations={destinations}
+                onDeleted={() => setDeletedIds((ids) => [...ids, itinerary.id])}
               />
             ))}
           </div>

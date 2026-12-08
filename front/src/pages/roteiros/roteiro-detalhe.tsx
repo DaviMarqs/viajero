@@ -2,9 +2,9 @@ import { TabStrip } from "@/components/motion/tab-strip";
 import { DayTabLabel } from "@/components/ui/day-tab-label";
 import { Feedback, PageSkeleton } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Star } from "lucide-react";
+import { ArrowRight, Pencil, Star } from "lucide-react";
 import { useParams } from "react-router-dom";
 
 import { apiRequest } from "@/lib/api";
@@ -24,6 +24,8 @@ import { tripHasEnded } from "@/features/itineraries/itinerary-editing";
 import { ItineraryActivity } from "@/features/itineraries/itinerary-activity";
 import { FavoriteItineraryButton } from "@/features/itineraries/favorite-itinerary-button";
 import { RegenerateItineraryButton } from "@/features/itineraries/regenerate-itinerary-button";
+import { DeleteItineraryButton } from "@/features/itineraries/delete-itinerary-button";
+import { TripCostPanel } from "@/features/itineraries/trip-cost-panel";
 import { dayInsights } from "@/features/itineraries/itinerary-insights";
 import { clearLegacyPrograms, moveEvent, removeEvent, reorderEvent } from "@/features/itineraries/program-sync";
 import { useItineraryProgram } from "@/features/itineraries/use-itinerary-program";
@@ -41,6 +43,7 @@ function formatDate(value?: string | null) {
 
 export default function RoteiroDetalhePage() {
   const { money } = useMoney();
+  const navigate = useNavigate();
   const notify = useToast();
   const { id } = useParams();
   const { destinations } = useDestinations();
@@ -197,6 +200,15 @@ export default function RoteiroDetalhePage() {
                 }}
               />
             )}
+          {itinerary.is_owner && itinerary.generation_status === "draft" && (
+            <>
+              <Button onClick={() => navigate("/onboard/preferências", { state: typeof itinerary.destination === "object" && itinerary.destination ? { destination: itinerary.destination } : undefined })}>
+                <Pencil aria-hidden="true" />
+                Continuar planejamento
+              </Button>
+              <DeleteItineraryButton itineraryId={itinerary.id} title={itinerary.title} onDeleted={() => navigate("/roteiros", { replace: true })} />
+            </>
+          )}
           <FavoriteItineraryButton itineraryId={itinerary.id} />
           {itinerary.generation_status === "ready" &&
             (!itinerary.is_owner || tripHasEnded(itinerary.end_date)) && (
@@ -234,8 +246,7 @@ export default function RoteiroDetalhePage() {
         <aside className="itinerary-aside space-y-6">
           <div className="budget-panel space-y-5">
             <h2 className="text-xl">Sua viagem</h2>
-            <div className="space-y-2"><p className="text-sm text-muted-foreground">Custo conhecido das atividades</p><p className="text-2xl font-medium tabular-nums">{itinerary.generation_status !== "ready" || itinerary.budget_total == null || itinerary.budget_total === "" ? "—" : money(itinerary.budget_total, itinerary.currency_code || "BRL")}</p></div>
-            <p className="text-xs text-muted-foreground">Este valor não representa o orçamento completo da viagem. Custos ausentes não são tratados como zero.</p>
+            <TripCostPanel itinerary={itinerary} days={days.length} />
           </div>
           {itinerary.summary && <p className="text-sm leading-6 text-muted-foreground">{itinerary.summary}</p>}
         </aside>
