@@ -3,8 +3,8 @@ import { DayTabLabel } from "@/components/ui/day-tab-label";
 import { Feedback, PageSkeleton } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { Star } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Star } from "lucide-react";
 import { useParams } from "react-router-dom";
 
 import { apiRequest } from "@/lib/api";
@@ -50,6 +50,23 @@ export default function RoteiroDetalhePage() {
   const [error, setError] = useState<string | null>(null);
 
   const [selectedDay, setSelectedDay] = useState(0);
+  const programRef = useRef<HTMLElement>(null);
+  const scrollOnDayChange = useRef(false);
+  // A barra de dias fica fixa no topo; ao trocar de dia lá embaixo, volta ao início da programação.
+  function selectDay(index: number) {
+    scrollOnDayChange.current = true;
+    setSelectedDay(index);
+  }
+  useEffect(() => {
+    if (!scrollOnDayChange.current) return;
+    scrollOnDayChange.current = false;
+    const section = programRef.current;
+    if (!section) return;
+    const stickyTop = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
+    if (section.getBoundingClientRect().top >= stickyTop) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    section.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+  }, [selectedDay]);
   const [revision, setRevision] = useState(0);
   // Edição salva no servidor (#50): cada ação aparece na hora e vai para a fila de salvamento.
   const program = useItineraryProgram(itinerary, setItinerary);
@@ -199,10 +216,10 @@ export default function RoteiroDetalhePage() {
         <ItineraryDetailsEditor itinerary={itinerary} titleDraft={program.titleDraft} disabled={program.undoing} onTitleChange={program.editTitle} onStartDateCommit={program.editStartDate} />
       </section>}
       <div className="itinerary-layout">
-        <section className="space-y-6" aria-label="Programação da viagem">
-          <TabStrip label="Dias do roteiro" selected={selectedDay}>
-            {days.map((day, index) => <button key={day.id} type="button" role="tab" tabIndex={selectedDay === index ? 0 : -1} id={`day-tab-${index}`} aria-controls={`day-panel-${index}`} aria-selected={selectedDay === index} onClick={() => setSelectedDay(index)} onKeyDown={event => { const next = event.key === "ArrowRight" ? (index + 1) % days.length : event.key === "ArrowLeft" ? (index + days.length - 1) % days.length : event.key === "Home" ? 0 : event.key === "End" ? days.length - 1 : null; if (next != null) { event.preventDefault(); setSelectedDay(next); event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#day-tab-${next}`)?.focus(); } }}><DayTabLabel start={itinerary.start_date} day={day.day_number} /></button>)}
-          </TabStrip>
+        <section ref={programRef} className="itinerary-program space-y-6" aria-label="Programação da viagem">
+          <div className="day-tabs-bar"><TabStrip label="Dias do roteiro" selected={selectedDay}>
+            {days.map((day, index) => <button key={day.id} type="button" role="tab" tabIndex={selectedDay === index ? 0 : -1} id={`day-tab-${index}`} aria-controls={`day-panel-${index}`} aria-selected={selectedDay === index} onClick={() => selectDay(index)} onKeyDown={event => { const next = event.key === "ArrowRight" ? (index + 1) % days.length : event.key === "ArrowLeft" ? (index + days.length - 1) % days.length : event.key === "Home" ? 0 : event.key === "End" ? days.length - 1 : null; if (next != null) { event.preventDefault(); selectDay(next); event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#day-tab-${next}`)?.focus(); } }}><DayTabLabel start={itinerary.start_date} day={day.day_number} /></button>)}
+          </TabStrip></div>
           {days.length === 0 ? <Feedback title="Ainda não existem dias gerados para este roteiro." description={itinerary.generation_status === "generating" ? "A programação aparecerá aqui quando a geração terminar." : undefined} /> : days.map((day, index) => selectedDay === index ? <div key={day.id} role="tabpanel" id={`day-panel-${index}`} aria-labelledby={`day-tab-${index}`} hidden={selectedDay !== index} className="space-y-5">
             <h2 className="section-title">{day.title}</h2>
             {day.summary && <p className="text-sm leading-6 text-muted-foreground">{day.summary}</p>}
@@ -211,6 +228,7 @@ export default function RoteiroDetalhePage() {
             {daily.activities > 1 && <p className="text-xs text-muted-foreground">O tempo de visitas não inclui deslocamentos. Intervalos da programação não representam uma estimativa de trajeto real.</p>}
             {isEditing ? <fieldset disabled={program.undoing}><DayEditor day={day} days={days} startDate={itinerary.start_date} destinationImage={visual.image} destinationName={visual.location} currency={itinerary.currency_code || "BRL"} onReorder={(from, to) => changeProgram(current => reorderEvent(current, day.day_number, from, to))} onMove={(event, target) => changeProgram(current => moveEvent(current, event.id, target), `Atividade movida para o dia ${target}.`)} onRemove={event => changeProgram(current => removeEvent(current, event.id), "Atividade removida.")} /></fieldset> : <ol className="space-y-5">{(day.events ?? []).map((event, eventIndex) => <ItineraryActivity key={event.id} event={event} index={eventIndex} currency={itinerary.currency_code || "BRL"} destinationImage={visual.image} destinationName={visual.location} />)}</ol>}
             {!isEditing && !day.events?.length && <p className="text-muted-foreground">Nenhuma atividade neste dia.</p>}
+            {index < days.length - 1 && <div className="flex justify-end"><Button type="button" variant="outline" onClick={() => selectDay(index + 1)}>Próximo dia: <DayTabLabel start={itinerary.start_date} day={days[index + 1].day_number} /><ArrowRight aria-hidden="true" /></Button></div>}
           </div> : null)}
         </section>
         <aside className="itinerary-aside space-y-6">

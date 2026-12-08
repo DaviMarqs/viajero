@@ -229,7 +229,7 @@ export default function Register() {
               </button>
             </div>
             {errors.confirmar && (
-              <p className="text-sm text-ink-muted">
+              <p id="confirmar-error" role="alert" className="text-sm text-destructive">
                 {errors.confirmar.message}
               </p>
             )}
@@ -239,6 +239,8 @@ export default function Register() {
             <input
               id="termos"
               type="checkbox"
+              aria-invalid={!!errors.termos}
+              aria-describedby={errors.termos ? "termos-error" : undefined}
               className="mt-0.5 h-4 w-4 rounded border-line text-foreground focus:ring-slate-400"
               {...register("termos")}
             />
@@ -256,7 +258,8 @@ export default function Register() {
             </span>
           </label>
           {errors.termos && (
-            <p className="text-sm text-ink-muted">{errors.termos.message}
+            <p id="termos-error" role="alert" className="text-sm text-destructive">
+              {errors.termos.message}
             </p>
           )}
 
