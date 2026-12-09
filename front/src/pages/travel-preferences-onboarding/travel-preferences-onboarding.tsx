@@ -27,13 +27,13 @@ import type {
 
 function currencyStringToNumber(value: string) {
   const parsed = parseInt(value || "0", 10);
-  return Number.isFinite(parsed) ? parsed / 100 : 0;
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function formatMoneyToInput(value: string | number) {
   const normalized = Number.parseFloat(String(value));
   if (!Number.isFinite(normalized)) return "";
-  return String(Math.round(normalized * 100));
+  return String(Math.round(normalized));
 }
 
 function getCardIndexes(stepKey: string, values: string[]) {

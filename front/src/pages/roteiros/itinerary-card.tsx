@@ -9,6 +9,7 @@ import { formatRating } from "@/lib/utils";
 import type { Destination, Itinerary } from "@/types/travel";
 import { useMoney } from "@/contexts/currencyContext";
 import { FavoriteItineraryButton } from "@/features/itineraries/favorite-itinerary-button";
+import { DeleteItineraryButton } from "@/features/itineraries/delete-itinerary-button";
 import { TravelCard } from "@/components/ui/travel-card";
 import { TagList } from "@/components/ui/tag-list";
 import { destinationCategories } from "@/lib/personalization";
@@ -31,12 +32,15 @@ export default function ItineraryCard({
   favoriteId,
   onRemoved,
   recommendationReason,
+  onDeleted,
 }: {
   itinerary: Itinerary;
   destinations?: Destination[];
   favoriteId?: number | string;
   onRemoved?: () => void;
   recommendationReason?: string;
+  /** Só a lista do dono passa: mostra "Excluir roteiro" no card. */
+  onDeleted?: () => void;
 }) {
   const { money } = useMoney();
   const visual = itineraryPresentation(itinerary, destinations);
@@ -123,6 +127,7 @@ export default function ItineraryCard({
           </div>
           <div className="card-actions">
           {favoriteId != null && <FavoriteItineraryButton itineraryId={itinerary.id} initialFavoriteId={favoriteId} onRemoved={onRemoved} compact />}
+          {onDeleted && itinerary.is_owner !== false && <DeleteItineraryButton itineraryId={itinerary.id} title={title} onDeleted={onDeleted} />}
           <ArrowRight className="card-arrow" aria-hidden="true" />
           </div>
         </div>

@@ -33,27 +33,31 @@ export interface BudgetRange {
   currency_code?: string | null;
 }
 
+/** Faixa aceitável do custo no destino em relação à estimativa do perfil de custo do destino. */
+export const PLAUSIBLE_BAND = { min: 0.7, max: 1.6 } as const;
+
 /**
- * Deixa os valores consistentes e dentro da faixa de orcamento (paridade com o Django):
+ * Deixa os valores consistentes e realistas:
  * - custo do dia = soma dos eventos; total = soma dos dias (nao confia no total do LLM);
- * - fora da faixa [budget_min, budget_max], reescala os eventos para o limite mais proximo;
+ * - NAO reescala para caber no orcamento do viajante (isso gerava valores irreais, como Europa
+ *   por R$ 2 mil); so corrige quando o total foge da faixa plausivel da estimativa do destino;
  * - moeda vem das preferencias da viagem.
  */
-export function applyBudgetPrecision(result: GeneratedItinerary, preferences: BudgetRange | null): GeneratedItinerary {
+export function applyBudgetPrecision(
+  result: GeneratedItinerary,
+  preferences: BudgetRange | null,
+  expectedGroundTotal?: number | null,
+): GeneratedItinerary {
   const events = () => result.days.flatMap((day) => day.events);
-  let total = events().reduce((sum, event) => sum + parseCost(event.estimated_cost), 0);
+  const total = events().reduce((sum, event) => sum + parseCost(event.estimated_cost), 0);
 
-  if (preferences) {
-    const budgetMin = parseCost(preferences.budget_min);
-    const budgetMax = parseCost(preferences.budget_max);
-    let target: number | null = null;
-    if (budgetMax > 0 && total > budgetMax) target = budgetMax;
-    else if (budgetMin > 0 && total < budgetMin) target = budgetMin;
-
-    if (target !== null && total > 0) {
+  if (expectedGroundTotal && expectedGroundTotal > 0 && total > 0) {
+    const low = expectedGroundTotal * PLAUSIBLE_BAND.min;
+    const high = expectedGroundTotal * PLAUSIBLE_BAND.max;
+    const target = total < low ? low : total > high ? high : null;
+    if (target !== null) {
       const factor = target / total;
       for (const event of events()) event.estimated_cost = formatCost(parseCost(event.estimated_cost) * factor);
-      total = target;
     }
   }
 

@@ -16,8 +16,8 @@ interface InputCurrencyProps {
 function formatBRL(raw: string): string {
   const digits = raw.replace(/\D/g, "");
   if (!digits) return "";
-  const number = parseInt(digits, 10) / 100;
-  return number.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Valor inteiro na moeda (digitar 2000 = 2.000), sem centavos: orçamento de viagem não precisa deles.
+  return parseInt(digits, 10).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 }
 
 function parseBRL(formatted: string): string {

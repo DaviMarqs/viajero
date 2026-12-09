@@ -5,6 +5,7 @@ import { PromptTemplate } from './entities';
 import { ItineraryComposite, ItineraryDayComposite, ItineraryEventLeaf } from '../itineraries/itinerary-composite';
 import { LlmProvider } from './llm/llm-provider';
 import { LlmService } from './llm/llm.service';
+import type { TripCostEstimate } from '../itineraries/trip-cost';
 import { ITINERARY_SCHEMA, buildItineraryContext, buildItineraryPrompt } from './itinerary/itinerary-prompt';
 import { normalizeItineraryPayload } from './itinerary/itinerary-normalizer';
 
@@ -28,6 +29,8 @@ export interface ItineraryGenerationInput {
   preferences: UserTripPreference | null;
   pois: PointOfInterest[];
   promptTemplate: PromptTemplate | null;
+  /** Estimativa de custo no destino (perfil de custo), usada como referencia de precos no prompt. */
+  costEstimate?: TripCostEstimate | null;
 }
 
 export abstract class BaseItineraryGenerator {
@@ -41,7 +44,7 @@ export class LlmItineraryGenerator extends BaseItineraryGenerator {
   }
 
   async generate(input: ItineraryGenerationInput): Promise<GeneratedItinerary> {
-    const context = buildItineraryContext(input.itinerary, input.profile, input.preferences, input.pois);
+    const context = buildItineraryContext(input.itinerary, input.profile, input.preferences, input.pois, input.costEstimate);
     const validPoiIds = new Set(input.pois.map((poi) => Number(poi.id)));
     const days = input.itinerary.duration_days;
     const { value, provider } = await this.llm.requestJson(this.providers, {

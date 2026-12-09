@@ -10,6 +10,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
 import { StaffGuard } from '../auth/staff.guard';
 import { ReplaceDestinationDto, UpdateDestinationDto } from './dto/destination-write.dto';
+import { estimateTripCost, loadRates } from '../itineraries/trip-cost';
 import { ListRequest, ListRequestContext } from '../../common/query/list-request.decorator';
 
 interface MaybeAuthRequest extends Request {
@@ -58,6 +59,29 @@ export class DestinationsController {
   async retrieve(@Param('id', ParseIntPipe) id: number) {
     const destination = await this.destinations.findOne(id);
     return this.response.withMessage('Registro carregado com sucesso.').build(destination);
+  }
+
+  /** Estimativa de custo da viagem (no destino + passagens a partir do Brasil), para avisar orçamento irreal. */
+  @Get(':id/trip-estimate')
+  async tripEstimate(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('days') days?: string,
+    @Query('companionship') companionship?: string,
+    @Query('hotel_level') hotelLevel?: string,
+    @Query('currency') currency?: string,
+  ) {
+    const destination = await this.destinations.findOne(id);
+    const duration = Math.min(Math.max(Number.parseInt(days ?? '', 10) || 0, 1), 60);
+    const estimate = estimateTripCost({
+      costProfile: destination.cost_profile,
+      country: destination.country,
+      days: duration,
+      companionship,
+      hotelLevel,
+      currency: /^[A-Z]{3}$/.test(currency ?? '') ? (currency as string) : 'BRL',
+      rates: await loadRates(),
+    });
+    return this.response.withMessage('Estimativa calculada com sucesso.').build(estimate);
   }
 
   // Escrita por id so para staff (o Django aceitava qualquer usuario autenticado).

@@ -4,6 +4,7 @@ import type { TravelerDnaProfile, UserTripPreference } from '../../profiles/enti
 import type { PromptTemplate } from '../entities';
 import type { JsonObject } from '../llm/llm-provider';
 import { parseCost } from './itinerary-costs';
+import type { TripCostEstimate } from '../../itineraries/trip-cost';
 
 export const ITINERARY_SCHEMA: JsonObject = {
   type: 'object',
@@ -77,6 +78,7 @@ export interface ItineraryContext {
     companionship: string | null; travel_month: string | null; hotel_level: string | null; transportation_style: string | null;
     dietary_preferences: string[]; accessibility_needs: string[]; interests: string[];
   };
+  cost_reference?: TripCostEstimate;
 }
 
 export function buildItineraryContext(
@@ -84,6 +86,7 @@ export function buildItineraryContext(
   profile: TravelerDnaProfile | null,
   preferences: TripParameters | null,
   pois: PointOfInterest[],
+  costEstimate?: TripCostEstimate | null,
 ): ItineraryContext {
   const ranked = [...pois]
     .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0) || a.name.localeCompare(b.name))
@@ -140,6 +143,7 @@ export function buildItineraryContext(
       interests: translate(preferences.interests, INTERESTS),
     };
   }
+  if (costEstimate) context.cost_reference = costEstimate;
   return context;
 }
 
@@ -166,11 +170,17 @@ export function buildItineraryPrompt(context: ItineraryContext, template: Pick<P
       (prefs.companionship ? ` Viaja: ${prefs.companionship}.` : '') +
       (prefs.transportation_style ? ` Transporte preferido: ${prefs.transportation_style}.` : '') +
       (prefs.accessibility_needs.length ? ` Necessidades de acessibilidade: ${prefs.accessibility_needs.join(', ')} (escolha atividades compativeis).` : '');
-    if (hasRange) {
-      budgetRule =
-        ` REGRA DE ORCAMENTO: a soma de TODOS os estimated_cost deve ficar OBRIGATORIAMENTE entre ` +
-        `${prefs.budget_min} e ${prefs.budget_max} ${prefs.currency_code}.`;
-    }
+  }
+  const reference = context.cost_reference;
+  if (reference) {
+    budgetRule =
+      ` REGRA DE CUSTO: use precos reais de mercado do destino, NUNCA ajuste valores para caber no orcamento do viajante ` +
+      `(se o orcamento for baixo, prefira opcoes economicas, mas mantenha precos realistas). ` +
+      `Referencia: cerca de ${reference.daily_per_person.toFixed(2)} ${reference.currency_code} por pessoa por dia no destino ` +
+      `(hospedagem, refeicoes, passeios e transporte local), grupo de ${reference.travelers} pessoa(s); ` +
+      `o total no destino deve ficar perto de ${reference.ground_total.toFixed(2)} ${reference.currency_code}. ` +
+      `Cada estimated_cost e o custo para o grupo inteiro. Hospedagem: um evento por noite com o valor da diaria ` +
+      `(nao junte todas as noites em um unico evento). NAO inclua passagens aereas (sao calculadas a parte).`;
   }
   if (!budgetRule && useBudgetTotal) {
     budgetRule = ` O CUSTO TOTAL (soma de todos os eventos) deve ficar proximo de ${context.budget_total} ${currency}.`;

@@ -3,6 +3,8 @@ import { displayTripDate } from "@/lib/trip-dates";
 import { TRAVEL_PREFERENCES_STEPS } from "@/pages/travel-preferences-onboarding/travel-preferences-onboarding.data";
 import type { TripPreferenceUpsertInput } from "@/lib/profiles";
 import type { Destination } from "@/types/travel";
+import { AlertTriangle } from "lucide-react";
+import { useTripEstimate } from "./use-trip-estimate";
 
 function choice(stepKey: string, value: string) {
   const field = TRAVEL_PREFERENCES_STEPS.find(step => step.key === stepKey)?.fields.find(field => field.type === "cards");
@@ -27,5 +29,8 @@ export function TripReview({ destination, preferences, onEdit, onChangeDestinati
     { title: "Interesses", value: tags("interests", preferences.interests), step: "interests" },
     { title: "Alimentação e acessibilidade", value: `${tags("dietary_preferences", preferences.dietary_preferences)}; ${tags("accessibility_needs", preferences.accessibility_needs)}`, step: "needs" },
   ];
-  return <section aria-labelledby="trip-review-title" className="space-y-4"><div><h2 id="trip-review-title" className="section-title">Revise sua viagem</h2><p className="mt-2 text-sm text-muted-foreground">Confira as escolhas antes de gerar. Seu DNA permanece no perfil.</p></div><dl className="trip-review-list">{rows.map(row => <div key={row.title} className="trip-review-row"><div><dt className="text-xs text-muted-foreground">{row.title}</dt><dd className={`mt-2 text-sm font-medium ${row.step === "budget" || row.step === "timing" ? "planning-data" : ""}`}>{row.value}</dd></div><Button type="button" variant="ghost" size="sm" aria-label={`Alterar ${row.title.toLowerCase()}`} onClick={row.edit ?? (() => onEdit(row.step!))}>Editar</Button></div>)}</dl></section>;
+  const estimate = useTripEstimate({ destinationId: destination.id, days: preferences.preferred_trip_length_days, companionship: preferences.companionship, hotelLevel: preferences.hotel_level, currency: preferences.currency_code });
+  const lowBudget = estimate && preferences.budget_max < estimate.total * 0.85;
+  const costNote = estimate && <div role="status" className="flex gap-2 rounded-lg border border-line bg-canvas px-4 py-3 text-sm">{lowBudget && <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}<p>{lowBudget ? <><strong>Orçamento abaixo do custo típico.</strong> </> : null}Uma viagem assim custa cerca de <strong className="planning-data">{amount(estimate.total)}</strong> ({amount(estimate.ground_total)} no destino + {amount(estimate.flights_total)} em passagens a partir do Brasil, {estimate.travelers} {estimate.travelers === 1 ? "pessoa" : "pessoas"}).{lowBudget ? " O roteiro vai usar preços reais e indicar quanto passa do orçamento." : ""}</p></div>;
+  return <section aria-labelledby="trip-review-title" className="space-y-4"><div><h2 id="trip-review-title" className="section-title">Revise sua viagem</h2><p className="mt-2 text-sm text-muted-foreground">Confira as escolhas antes de gerar. Seu DNA permanece no perfil.</p></div>{costNote}<dl className="trip-review-list">{rows.map(row => <div key={row.title} className="trip-review-row"><div><dt className="text-xs text-muted-foreground">{row.title}</dt><dd className={`mt-2 text-sm font-medium ${row.step === "budget" || row.step === "timing" ? "planning-data" : ""}`}>{row.value}</dd></div><Button type="button" variant="ghost" size="sm" aria-label={`Alterar ${row.title.toLowerCase()}`} onClick={row.edit ?? (() => onEdit(row.step!))}>Editar</Button></div>)}</dl></section>;
 }

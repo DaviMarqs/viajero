@@ -4,12 +4,12 @@ import type { OnboardingSnapshot } from "@/hooks/useOnboarding";
 
 export interface PlanningDraft { destination?: Destination; tripPreferences?: TripPreferenceUpsertInput; snapshot?: OnboardingSnapshot; }
 const MAX_AGE = 30 * 86400000;
-export const planningDraftKey = (userId: number | string) => `viajero:planning:v1:${userId}`;
+export const planningDraftKey = (userId: number | string) => `viajero:planning:v2:${userId}`;
 export function readPlanningDraft(userId?: number | string): PlanningDraft | null {
   if (userId == null) return null;
   try {
     const record = JSON.parse(localStorage.getItem(planningDraftKey(userId)) ?? "null");
-    if (record?.version !== 1 || !Number.isFinite(record.updatedAt) || Date.now() - record.updatedAt > MAX_AGE || !record.value || typeof record.value !== "object") return null;
+    if (record?.version !== 2 || !Number.isFinite(record.updatedAt) || Date.now() - record.updatedAt > MAX_AGE || !record.value || typeof record.value !== "object") return null;
     const value = record.value as PlanningDraft;
     if (value.destination && (value.destination.id == null || typeof value.destination.name !== "string")) return null;
     if (value.snapshot && (!value.snapshot.fieldValues || !value.snapshot.cardSelections || !value.snapshot.tagValues || !Number.isInteger(value.snapshot.currentIndex) || Number(value.snapshot.currentIndex) < 0 || Number(value.snapshot.currentIndex) > 6)) return null;
@@ -21,7 +21,7 @@ export function readPlanningDraft(userId?: number | string): PlanningDraft | nul
 export function savePlanningDraft(userId: number | string | undefined, patch: PlanningDraft): boolean {
   if (userId == null) return false;
   try {
-    localStorage.setItem(planningDraftKey(userId), JSON.stringify({ version: 1, updatedAt: Date.now(), value: { ...readPlanningDraft(userId), ...patch } }));
+    localStorage.setItem(planningDraftKey(userId), JSON.stringify({ version: 2, updatedAt: Date.now(), value: { ...readPlanningDraft(userId), ...patch } }));
     return true;
   } catch { return false; }
 }
